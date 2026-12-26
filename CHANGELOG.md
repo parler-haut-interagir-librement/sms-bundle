@@ -6,6 +6,18 @@ All notable changes to `phil/sms-bundle` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.2.0-alpha - 2026-12-26
+
+### Added
+
+- REVOKE, OPT OUT, OPT-OUT and OPTOUT withdraw the consent, as the FCC asks in the United States. See
+  [Receiving](doc/sending-and-receiving.md#receiving).
+
+### Fixed
+
+- "Arrêt !" and "DÉSABONNER" withdraw the consent when the phone sends the accent as a mark after its letter, in
+  decomposed Unicode: the text was read as a message, and the person went on receiving texts.
+
 ## 0.1.0-alpha - 2026-12-18
 
 ### Added
@@ -41,4 +53,3 @@ Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) princi
 
 - In the `prod` environment, the bundle refuses to boot with the records in memory: name `consent_connection` or
   `consent_store`. The recipe comments `consent_connection: default`.
-

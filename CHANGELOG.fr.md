@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=fdc63a9c7de3ed5b6ecd1301c39e22ac8a5c6763bf5de4ceb5c23d2d51e35f2f -->
+<!-- phil-dev source-sha256=087d22f7ff1e345afb764dc4fc2d1534f659974b098573059a1c75a57b742d9d -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,18 @@
 Tous les changements notables de `phil/sms-bundle` seront consignés dans ce fichier.
 
 Les mises à jour devraient suivre les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.2.0-alpha - 2026-12-26
+
+### Ajouté
+
+- REVOKE, OPT OUT, OPT-OUT et OPTOUT retirent le consentement, comme le demande la FCC aux États-Unis. Voir
+  [Recevoir](doc/fr/sending-and-receiving.md#recevoir).
+
+### Corrigé
+
+- « Arrêt ! » et « DÉSABONNER » retirent le consentement quand le téléphone envoie l'accent comme un signe après sa
+  lettre, en Unicode décomposé : le texto était lu comme un message, et la personne continuait d'en recevoir.
 
 ## 0.1.0-alpha - 2026-12-18
 
@@ -43,4 +55,3 @@ Les mises à jour devraient suivre les principes de [Keep a CHANGELOG](https://k
 
 - Dans l'environnement `prod`, le bundle refuse de démarrer avec les changements en mémoire : nommez
   `consent_connection` ou `consent_store`. La recette met `consent_connection: default` en commentaire.
-
