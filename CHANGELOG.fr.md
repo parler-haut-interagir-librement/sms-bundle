@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=087d22f7ff1e345afb764dc4fc2d1534f659974b098573059a1c75a57b742d9d -->
+<!-- phil-dev source-sha256=fa7d6193e14b264afa61133cfc5caf8d11194a5b72a1fb9a302769269bb1a2c2 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,47 @@
 Tous les changements notables de `phil/sms-bundle` seront consignés dans ce fichier.
 
 Les mises à jour devraient suivre les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.0-alpha - 2026-12-29
+
+**À la mise à niveau** : exécutez la migration que le prochain `doctrine:migrations:diff` écrit **avant** que le nouveau
+code réponde. Elle ajoute deux colonnes à `phil_sms_consent` et garde chaque ligne. Voir
+[Mise à niveau depuis 0.2](doc/fr/configuration.md#mise-à-niveau-depuis-02).
+
+### Sécurité
+
+- Un START et un STOP lus par deux processus à la fois ne laissent plus le numéro abonné : le STOP l'emporte, dans
+  quelque ordre que les deux aient été enregistrés, sauf si le START a été envoyé après lui. Il n'y a rien à migrer. Voir
+  [Un START et un STOP à la fois](doc/fr/sending-and-receiving.md#un-start-et-un-stop-à-la-fois).
+- **Migration.** Un START que le fournisseur livre de nouveau, ou en retard, après un STOP ne redonne plus le
+  consentement : la personne recevait de nouveau des textos sans l'avoir demandé. Un texto déjà lu est reconnu par son
+  identifiant, et un START envoyé avant le dernier retrait ne change rien ; ni l'un ni l'autre n'a pour réponse un mot de
+  bienvenue. Donnez à `InboundSms` son `id`, et l'heure d'envoi du texto. Voir
+  [Recevoir](doc/fr/sending-and-receiving.md#recevoir).
+- FIN, ANNULER, QUITTER, ARRET TOUT et STOP ALL retirent le consentement, comme le recommandent les politiques
+  canadiennes des numéros courts : le texto était lu comme un message, et la personne continuait de recevoir des textos.
+  Si vos textos demandent de répondre ANNULER pour autre chose, changez de mot.
+- `SmsPrivacy` : avec `phil/privacy-bundle` 0.6.4 ou plus, les consentements des numéros d'une personne font partie de
+  ses demandes d'accès. Un effacement retire un consentement encore valable et garde l'historique comme preuve. Sauf si
+  vos membres sont nommés par leur numéro, implémentez `SubjectPhones`. Voir
+  [Demandes d'accès et d'effacement](doc/fr/extension-points.md#demandes-daccès-et-deffacement).
+
+### Ajouté
+
+- `Consents::text()` enregistre ce qu'une personne a envoyé par texto, et `InboundSms::digest()` distingue un texto d'un
+  autre. Un `ConsentRecord` garde l'empreinte de son message et l'heure de son envoi.
+- Le paramètre de conteneur `phil_sms.default_region`, pour les paquets qui envoient des textos par `symfony/notifier`.
+
+### Modifié
+
+- **Rupture** : `ConsentStoreInterface` gagne `holds()` : un dépôt écrit par vous l'implémente, et garde `messageDigest`
+  et `messageAt`.
+- `ConsentSource` gagne `Erasure` : un `match` à vous sur ses cas en prend un de plus.
+
+### Corrigé
+
+- Un second STOP, ou le même livré de nouveau, envoie encore `RecipientOptedOut`, avec `repeated` à vrai : un écouteur
+  tombé la première fois n'était jamais rappelé. Un écouteur qui écrit à quelqu'un ou qui compte lit d'abord `repeated`.
 
 ## 0.2.0-alpha - 2026-12-26
 

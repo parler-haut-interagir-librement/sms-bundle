@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=18765d0fe56ad97916789327e9dc71804572b19e1500e0d8c02967411f255abd -->
+<!-- phil-dev source-sha256=502e82a2abec3cec50dbc61e9a181120cc64565db25bc7913865b7d8b563ee8a -->
 # Envoyer et recevoir
 
 ## Segments
@@ -41,14 +41,17 @@ l'entourent :
 
 | Mot-clé | Mots |
 |---|---|
-| `Keyword::Stop` | STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT, REVOKE, OPT OUT, OPT-OUT, OPTOUT, ARRÊT, ARRET, DÉSABONNER |
+| `Keyword::Stop` | STOP, STOPALL, STOP ALL, UNSUBSCRIBE, CANCEL, END, QUIT, REVOKE, OPT OUT, OPT-OUT, OPTOUT, ARRÊT, ARRÊT TOUT, FIN, ANNULER, QUITTER, DÉSABONNER |
 | `Keyword::Start` | START, UNSTOP, ABONNER |
 | `Keyword::Help` | HELP, INFO, AIDE |
 
 Ces mots sont au moins ceux que la FCC, aux États-Unis, tient pour un retrait quoi que demande l'expéditeur
-([47 CFR 64.1200(a)(10)](https://www.ecfr.gov/current/title-47/section-64.1200)). Un accent ne compte pas, que le
+([47 CFR 64.1200(a)(10)](https://www.ecfr.gov/current/title-47/section-64.1200)), et ceux que
+recommandent les politiques canadiennes des numéros courts, en anglais et en français. Un accent ne compte pas, que le
 téléphone l'envoie avec sa lettre ou comme un signe après elle, et les mots d'OPT OUT peuvent être séparés par
 n'importe quels espaces.
+
+Ne demandez pas de répondre ANNULER ou CANCEL pour annuler une réservation : ce mot arrête tous les textos.
 
 « please stop » est un message, pas un mot-clé : une personne qui veut arrêter et écrit une phrase est lue par
 l'application, qui peut retirer le consentement par `Consents::optOut()`.
@@ -58,6 +61,27 @@ elle est configurée, depuis le numéro auquel le texto a été envoyé, sinon d
 texto qu'un numéro qui a retiré son consentement peut encore recevoir. `SmsReceived` part ensuite avec le texto et son
 mot-clé, mot-clé ou non.
 
+Un fournisseur livre un texto de nouveau quand il n'a pas eu de réponse, parfois après que la personne a écrit autre chose.
+Donnez à `InboundSms` l'identifiant du texto chez le fournisseur comme `id`, et l'heure de son **envoi** comme
+`receivedAt` quand le fournisseur la dit :
+
+- un texto dont l'`id` a déjà été lu ne change aucun consentement, et un STOP toujours en vigueur est redit aux
+  écouteurs ;
+- un START envoyé avant le dernier retrait, ou dans la même seconde, ne redonne pas le consentement ;
+- un STOP retire le consentement, même très en retard.
+
+Un STOP ou un START arrivé trop tard n'a pas de réponse, puisqu'elle serait fausse. `SmsReceived` part quand même : un
+écouteur qui agit sur un START demande d'abord `Consents::isOptedOut()`. Sans `id`, et avec l'heure de livraison comme
+`receivedAt`, un ancien START livré de nouveau ne se distingue pas d'un nouveau.
+
+### Un START et un STOP à la fois
+
+Après une panne, un fournisseur peut livrer un START et un STOP ensemble, à deux processus. Les deux sont enregistrés, et
+le STOP l'emporte sauf si le START a été envoyé à une seconde ultérieure : `Consents` applique cette règle à l'historique
+chaque fois qu'il lit le consentement, sans verrou. Le dernier enregistrement de `history()` peut alors être un START qui
+n'a rien redonné : demandez `isOptedOut()`, jamais le dernier enregistrement. Un écouteur de `RecipientOptedIn` qui
+reprend quelque chose le demande aussi, puisqu'un STOP a pu suivre.
+
 ## Consentement
 
 `Consents` garde le consentement de chaque numéro, sous sa forme E.164. Un numéro que personne n'a retiré a consenti :
@@ -65,10 +89,13 @@ l'application demande le consentement avant le premier texto, comme le demande l
 `optIn()` et `ConsentSource::Application`.
 
 Chaque changement est enregistré, un changement sans effet aussi — un second STOP garde sa propre preuve — avec
-l'instant, la source (`Keyword`, `ProviderReport` ou `Application`) et la preuve : le message envoyé, `remote-event:`
-suivi de l'identifiant du rapport du fournisseur, ou ce que l'application a écrit, jusqu'à 2 000 caractères.
-`history()` les rend, le plus ancien d'abord. `RecipientOptedOut` et `RecipientOptedIn` ne partent que quand le
-consentement change.
+l'instant, la source (`Keyword`, `ProviderReport`, `Application` ou `Erasure`) et la preuve : le message envoyé,
+`remote-event:` suivi de l'identifiant du rapport du fournisseur, ou ce que l'application a écrit, jusqu'à 2 000 caractères.
+`history()` les rend, le plus ancien d'abord.
+
+`RecipientOptedIn` ne part que quand le consentement change. `RecipientOptedOut` peut venir plus d'une fois pour un
+numéro, avec `repeated` à vrai après la première : le retrait est enregistré avant l'appel des écouteurs, et un second
+STOP rappelle celui qui est tombé. Un écouteur qui écrit à quelqu'un ou qui compte lit d'abord `repeated`.
 
 ## Rapports des fournisseurs
 
