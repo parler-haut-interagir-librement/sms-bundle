@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=fa7d6193e14b264afa61133cfc5caf8d11194a5b72a1fb9a302769269bb1a2c2 -->
+<!-- phil-dev source-sha256=c3eb1141f492e617de2b4f87f97992c55a434c0582b413a2fb37bc992c42ac14 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,14 @@
 Tous les changements notables de `phil/sms-bundle` seront consignés dans ce fichier.
 
 Les mises à jour devraient suivre les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.4.0-alpha - 2027-01-01
+
+### Ajouté
+
+- `SmsSender::preview()` et `send()` prennent les paramètres du texto : les segments, et les vérifications avant l'envoi,
+  sont ceux du texto une fois ses valeurs en place. Compté avec ses marqueurs, un texto pouvait être annoncé à deux
+  segments et partir en un seul, ou l'inverse. Voir [Les paramètres](doc/fr/sending-and-receiving.md#les-paramètres).
 
 ## 0.3.0-alpha - 2026-12-29
 
